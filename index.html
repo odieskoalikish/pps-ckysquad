@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fokus PPS — Reka  <title>Fokus PPS — Rekap Shift Toko</title>
+  p Shift Toko</title>
+  <!-- Google Font: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Global styling & subtle radial background */
+    body {
+      background-color: #f1f5f9;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.09) 0px, transparent 48%),
+        radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.07) 0px, transparent 48%);
+      background-attachment: fixed;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide default number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Smooth tab panel entrance animation */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.24s ease forwards;
+    }
+
+    /* Custom dark date picker icon */
+    input[type="date"] {
+      color-scheme: dark;
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-900 min-h-screen flex flex-col pb-12 antialiased">
+
+  <!-- HEADER: Gradient Dark Navy / Indigo with Glassmorphism -->
+  <header class="sticky top-0 z-40 bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-900 text-white rounded-b-3xl shadow-xl">
+    <div class="max-w-xl mx-auto px-4 pt-4 pb-3.5 space-y-3.5">
+      <!-- Top Row: Brand & Date Picker -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0 text-lg">
+            📊
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">Fokus PPS</h1>
+            <p class="text-[11px] font-medium text-indigo-200">Rekap Shift Grup Toko</p>
+          </div>
+        </div>
+
+        <!-- Date Picker (Defaults to Today) -->
+        <input
+          type="date"
+          id="reportDate"
+          onchange="handleDateChange()"
+          aria-label="Tanggal Laporan"
+          class="bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer shrink-0"
+        />
+      </div>
+
+      <!-- Segmented 3-Tab Navigation -->
+      <nav class="grid grid-cols-3 gap-1 bg-white/10 backdrop-blur-md p-1 rounded-2xl border border-white/10" role="tablist">
+        <button
+          id="tabBtn-shift1"
+          type="button"
+          role="tab"
+          onclick="switchTab('shift1')"
+          class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 bg-white text-indigo-950 shadow-md"
+        >
+          Shift 1
+        </button>
+        <button
+          id="tabBtn-shift2"
+          type="button"
+          role="tab"
+          onclick="switchTab('shift2')"
+          class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 text-slate-200 hover:text-white hover:bg-white/10"
+        >
+          Shift 2
+        </button>
+        <button
+          id="tabBtn-summary"
+          type="button"
+          role="tab"
+          onclick="switchTab('summary')"
+          class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 text-slate-200 hover:text-white hover:bg-white/10"
+        >
+          Per Hari &amp; WA
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-4 space-y-3.5">
+
+    <!-- ===================== PANEL: SHIFT 1 ===================== -->
+    <section id="panel-shift1" class="space-y-3.5 animate-fade-up">
+      <!-- Mini Summary Stats Strip -->
+      <div id="stats-shift1" class="grid grid-cols-2 gap-3"></div>
+
+      <!-- Kasir & Target Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-4">
+        <div class="flex items-end gap-2.5">
+          <div class="flex-1">
+            <label for="kasir1" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Nama Kasir Shift 1
+            </label>
+            <input
+              type="text"
+              id="kasir1"
+              placeholder="Contoh: RIFA"
+              oninput="handleKasirChange(1, this.value)"
+              class="w-full px-3.5 py-2.5 text-sm font-bold uppercase text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+            />
+          </div>
+          <button
+            type="button"
+            onclick="openTargetModal()"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 text-slate-700 transition active:scale-95 shrink-0"
+          >
+            ⚙️ Target
+          </button>
+        </div>
+      </div>
+
+      <!-- Product Items List (Shift 1) -->
+      <div id="items-shift1" class="space-y-3"></div>
+
+      <!-- Next Step Button -->
+      <button
+        type="button"
+        onclick="switchTab('shift2')"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-700 hover:to-indigo-600 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25 transition"
+      >
+        Lanjut ke Shift 2 →
+      </button>
+    </section>
+
+    <!-- ===================== PANEL: SHIFT 2 ===================== -->
+    <section id="panel-shift2" class="hidden space-y-3.5 animate-fade-up">
+      <!-- Mini Summary Stats Strip -->
+      <div id="stats-shift2" class="grid grid-cols-2 gap-3"></div>
+
+      <!-- Kasir & Target Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-4">
+        <div class="flex items-end gap-2.5">
+          <div class="flex-1">
+            <label for="kasir2" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Nama Kasir Shift 2
+            </label>
+            <input
+              type="text"
+              id="kasir2"
+              placeholder="Contoh: IYAN"
+              oninput="handleKasirChange(2, this.value)"
+              class="w-full px-3.5 py-2.5 text-sm font-bold uppercase text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+            />
+          </div>
+          <button
+            type="button"
+            onclick="openTargetModal()"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 text-slate-700 transition active:scale-95 shrink-0"
+          >
+            ⚙️ Target
+          </button>
+        </div>
+      </div>
+
+      <!-- Product Items List (Shift 2) -->
+      <div id="items-shift2" class="space-y-3"></div>
+
+      <!-- Next Step Button -->
+      <button
+        type="button"
+        onclick="switchTab('summary')"
+        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-emerald-500/25 transition"
+      >
+        Lihat Rekap &amp; Salin WA →
+      </button>
+    </section>
+
+    <!-- ===================== PANEL: PER HARI & WA ===================== -->
+    <section id="panel-summary" class="hidden space-y-3.5 animate-fade-up">
+      <!-- Dark Monospace Preview Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Pratinjau Format WhatsApp
+          </span>
+          <span id="summaryDatePill" class="text-[11px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">
+            26/12/26
+          </span>
+        </div>
+
+        <!-- Terminal-style Dark Monospace Box -->
+        <pre
+          id="waPreview"
+          class="w-full min-h-[360px] p-4 rounded-2xl bg-slate-950 text-slate-100 border border-slate-800 font-mono text-xs leading-relaxed whitespace-pre-wrap overflow-x-auto select-all"
+        ></pre>
+
+        <!-- Action Buttons -->
+        <div class="space-y-2.5 pt-1">
+          <button
+            type="button"
+            onclick="copyWA()"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-700 hover:to-indigo-600 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25 transition"
+          >
+            📋 Salin Teks Rekap
+          </button>
+          <button
+            type="button"
+            onclick="sendWA()"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-700 hover:to-green-600 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-emerald-500/25 transition"
+          >
+            💬 Kirim Langsung ke WhatsApp
+          </button>
+          <button
+            type="button"
+            onclick="openResetModal()"
+            class="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-[0.99] text-rose-600 border border-rose-200 font-bold text-xs sm:text-sm transition"
+          >
+            🗑️ Reset Semua Angka ke 0
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== MODAL: EDIT TARGET ===================== -->
+  <div id="targetModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Atur Target Per Shift</h2>
+          <p class="text-xs text-slate-500">Perubahan langsung menghitung ulang persentase.</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeTargetModal()"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center text-sm"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="targetInputs" class="space-y-3"></div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <button
+          type="button"
+          onclick="closeTargetModal()"
+          class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          onclick="saveTargets()"
+          class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition"
+        >
+          Simpan Target
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: RESET CONFIRMATION ===================== -->
+  <div id="resetModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg shrink-0">
+          ⚠️
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Reset Semua Angka?</h3>
+          <p class="text-xs text-slate-500 mt-1">
+            Seluruh input aktual pada Shift 1 dan Shift 2 (termasuk PULSA) akan dikembalikan ke 0. Target tetap tersimpan.
+          </p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          onclick="confirmReset()"
+          class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-500/20 transition"
+        >
+          Ya, Reset ke 0
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST NOTIFICATION ===================== -->
+  <div
+    id="toast"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-2.5 rounded-full shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2 opacity-0 pointer-events-none translate-y-4 transition-all duration-300"
+  >
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMsg">Tersalin!</span>
+  </div>
+
+  <!-- ===================== APPLICATION SCRIPT ===================== -->
+  <script>
+    /**
+     * Item configuration for Fokus PPS.
+     * - hasTarget: displays progress bar, percentage badge, and editable targets.
+     * - isCurrency: handles full rupiah nominal input (e.g., 12000 -> 12.000) with quick chips.
+     */
+    const ITEMS = [
+      { id: 'PSM',        label: 'PSM',        hasTarget: true,  isCurrency: false, defaultT1: 40, defaultT2: 40 },
+      { id: 'PWP',        label: 'PWP',        hasTarget: true,  isCurrency: false, defaultT1: 15, defaultT2: 16 },
+      { id: 'SEGA',       label: 'SEGA',       hasTarget: true,  isCurrency: false, defaultT1: 8,  defaultT2: 8  },
+      { id: 'SEGER',      label: 'SEGER',      hasTarget: true,  isCurrency: false, defaultT1: 20, defaultT2: 20 },
+      { id: 'RTD',        label: 'RTD',        hasTarget: false, isCurrency: false },
+      { id: 'RTE',        label: 'RTE',        hasTarget: false, isCurrency: false },
+      { id: 'CEBAN',      label: 'CEBAN',      hasTarget: false, isCurrency: false },
+      { id: 'PULSA',      label: 'PULSA',      hasTarget: false, isCurrency: true  },
+      { id: 'TELUR',      label: 'TELUR',      hasTarget: false, isCurrency: false },
+      { id: 'NEW MEMBER', label: 'NEW MEMBER', hasTarget: false, isCurrency: false }
+    ];
+
+    const STORAGE_KEY = 'fokus_pps_modern_v1';
+
+    /** Returns today's date in YYYY-MM-DD local format. */
+    function getTodayISO() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    /** Creates the initial default application state. */
+    function createDefaultState() {
+      const shift1 = {};
+      const shift2 = {};
+      const targets1 = {};
+      const targets2 = {};
+      ITEMS.forEach(item => {
+        shift1[item.id] = 0;
+        shift2[item.id] = 0;
+        if (item.hasTarget) {
+          targets1[item.id] = item.defaultT1 || 0;
+          targets2[item.id] = item.defaultT2 || 0;
+        }
+      });
+      return {
+        date: getTodayISO(),
+        kasir1: 'RIFA',
+        kasir2: 'IYAN',
+        shift1,
+        shift2,
+        targets1,
+        targets2
+      };
+    }
+
+    /** Loads persisted state from localStorage safely. */
+    function loadState() {
+      const fallback = createDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return {
+          ...fallback,
+          ...parsed,
+          shift1: { ...fallback.shift1, ...(parsed.shift1 || {}) },
+          shift2: { ...fallback.shift2, ...(parsed.shift2 || {}) },
+          targets1: { ...fallback.targets1, ...(parsed.targets1 || {}) },
+          targets2: { ...fallback.targets2, ...(parsed.targets2 || {}) }
+        };
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        return fallback;
+      }
+    }
+
+    let state = loadState();
+    let toastTimer = null;
+
+    /** Saves current state to localStorage and refreshes WA preview. */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+      }
+      updateWAPreview();
+    }
+
+    /** Formats a number using Indonesian thousand separators (e.g., 12000 -> 12.000). */
+    function formatRupiah(num) {
+      const safeNum = Math.max(0, Math.round(Number(num) || 0));
+      return safeNum.toLocaleString('id-ID');
+    }
+
+    /** Strips all non-digit characters and returns an integer (e.g., "12.000" -> 12000). */
+    function parseDigits(val) {
+      const cleaned = String(val || '').replace(/[^\d]/g, '');
+      return cleaned ? parseInt(cleaned, 10) : 0;
+    }
+
+    /** Formats YYYY-MM-DD into dd/mm/yy for WhatsApp report header. */
+    function formatDateShort(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0].slice(-2)}`;
+    }
+
+    /** Calculates rounded percentage achievement safely. */
+    function calcPct(actual, target) {
+      const t = Number(target) || 0;
+      const a = Number(actual) || 0;
+      if (t <= 0) return 0;
+      return Math.round((a / t) * 100);
+    }
+
+    /** Returns color classes based on achievement percentage. */
+    function getStatusColors(pct) {
+      if (pct >= 100) {
+        return { badge: 'bg-emerald-100 text-emerald-700', bar: 'bg-emerald-500' };
+      }
+      if (pct >= 50) {
+        return { badge: 'bg-amber-100 text-amber-700', bar: 'bg-amber-500' };
+      }
+      return { badge: 'bg-rose-100 text-rose-700', bar: 'bg-rose-500' };
+    }
+
+    /** Switches between Shift 1, Shift 2, and Per Hari & WA tabs. */
+    function switchTab(tabName) {
+      const tabs = ['shift1', 'shift2', 'summary'];
+      tabs.forEach(name => {
+        const panel = document.getElementById(`panel-${name}`);
+        const btn = document.getElementById(`tabBtn-${name}`);
+        const isActive = name === tabName;
+        panel.classList.toggle('hidden', !isActive);
+        if (isActive) {
+          btn.className = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 bg-white text-indigo-950 shadow-md';
+        } else {
+          btn.className = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 text-slate-200 hover:text-white hover:bg-white/10';
+        }
+      });
+      if (tabName === 'summary') updateWAPreview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /** Handles date picker changes. */
+    function handleDateChange() {
+      state.date = document.getElementById('reportDate').value || getTodayISO();
+      saveState();
+    }
+
+    /** Handles kasir name updates. */
+    function handleKasirChange(shiftNum, value) {
+      state[`kasir${shiftNum}`] = value;
+      saveState();
+    }
+
+    /** Updates an item's numeric or currency value. */
+    function updateItemValue(shiftNum, itemId, rawValue, isCurrency) {
+      const parsed = isCurrency ? parseDigits(rawValue) : Math.max(0, parseInt(rawValue, 10) || 0);
+      state[`shift${shiftNum}`][itemId] = parsed;
+      saveState();
+      renderShift(shiftNum);
+    }
+
+    /** Increments or decrements an item value by delta. */
+    function stepItem(shiftNum, itemId, delta) {
+      const current = Number(state[`shift${shiftNum}`][itemId]) || 0;
+      state[`shift${shiftNum}`][itemId] = Math.max(0, current + delta);
+      saveState();
+      renderShift(shiftNum);
+    }
+
+    /** Renders the summary stats strip and all product cards for a given shift. */
+    function renderShift(shiftNum) {
+      const data = state[`shift${shiftNum}`];
+      const targets = state[`targets${shiftNum}`];
+
+      // Compute mini stats for target items
+      const targetItems = ITEMS.filter(i => i.hasTarget);
+      let achievedCount = 0;
+      let totalCappedPct = 0;
+
+      targetItems.forEach(item => {
+        const pct = calcPct(data[item.id] || 0, targets[item.id] || 0);
+        if (pct >= 100) achievedCount++;
+        totalCappedPct += Math.min(100, pct);
+      });
+
+      const avgProgress = targetItems.length > 0
+        ? Math.round(totalCappedPct / targetItems.length)
+        : 0;
+
+      const statsEl = document.getElementById(`stats-shift${shiftNum}`);
+      statsEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-3.5">
+          <p class="text-[11px] font-semibold text-slate-500">Progres Target</p>
+          <p class="text-xl font-extrabold text-indigo-600 tracking-tight mt-0.5">${avgProgress}%</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-3.5">
+          <p class="text-[11px] font-semibold text-slate-500">Tercapai (100%)</p>
+          <p class="text-xl font-extrabold text-slate-900 tracking-tight mt-0.5">${achievedCount} / ${targetItems.length} <span class="text-xs font-bold text-slate-400">Item</span></p>
+        </div>
+      `;
+
+      // Render product cards
+      const listEl = document.getElementById(`items-shift${shiftNum}`);
+      listEl.innerHTML = ITEMS.map(item => {
+        const val = Number(data[item.id]) || 0;
+        const tgt = item.hasTarget ? (Number(targets[item.id]) || 0) : 0;
+        const pct = item.hasTarget ? calcPct(val, tgt) : 0;
+
+        // Currency Card (PULSA)
+        if (item.isCurrency) {
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">${item.label}</h3>
+                  <p class="text-[11px] text-slate-500">Nominal penuh (cth: 12000 → 12.000)</p>
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                  Nominal Rp
+                </span>
+              </div>
+
+              <div class="relative flex items-center">
+                <span class="absolute left-3.5 text-sm font-extrabold text-indigo-600 select-none">Rp</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  value="${val === 0 ? '' : formatRupiah(val)}"
+                  placeholder="0"
+                  onchange="updateItemValue(${shiftNum}, '${item.id}', this.value, true)"
+                  onblur="updateItemValue(${shiftNum}, '${item.id}', this.value, true)"
+                  class="w-full h-11 pl-11 pr-3.5 text-base font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                />
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="stepItem(${shiftNum}, '${item.id}', 10000)" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 active:scale-95 transition">+10rb</button>
+                <button type="button" onclick="stepItem(${shiftNum}, '${item.id}', 20000)" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 active:scale-95 transition">+20rb</button>
+                <button type="button" onclick="stepItem(${shiftNum}, '${item.id}', 50000)" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 active:scale-95 transition">+50rb</button>
+                <button type="button" onclick="stepItem(${shiftNum}, '${item.id}', 100000)" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 active:scale-95 transition">+100rb</button>
+                <button type="button" onclick="updateItemValue(${shiftNum}, '${item.id}', 0, true)" class="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 active:scale-95 transition">Reset</button>
+              </div>
+            </div>
+          `;
+        }
+
+        // Standard / Target Card
+        let badgeHtml = `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Aktual</span>`;
+        let progressHtml = '';
+
+        if (item.hasTarget) {
+          const colors = getStatusColors(pct);
+          const barWidth = Math.min(100, Math.max(0, pct));
+          badgeHtml = `<span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${colors.badge}">${pct}%</span>`;
+          progressHtml = `
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300 ${colors.bar}" style="width: ${barWidth}%;"></div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">${item.label}</h3>
+                <p class="text-[11px] font-medium text-slate-500">
+                  ${item.hasTarget ? `Target: <span class="font-bold text-slate-700">${tgt}</span>` : 'Jumlah aktual'}
+                </p>
+              </div>
+              ${badgeHtml}
+            </div>
+            ${progressHtml}
+            <div class="grid grid-cols-[48px_1fr_48px] gap-2 items-center">
+              <button
+                type="button"
+                onclick="stepItem(${shiftNum}, '${item.id}', -1)"
+                class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xl font-bold flex items-center justify-center transition"
+              >−</button>
+              <input
+                type="number"
+                inputmode="numeric"
+                value="${val}"
+                onchange="updateItemValue(${shiftNum}, '${item.id}', this.value, false)"
+                class="w-full h-11 text-center text-base font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+              />
+              <button
+                type="button"
+                onclick="stepItem(${shiftNum}, '${item.id}', 1)"
+                class="h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-500 hover:from-indigo-700 hover:to-indigo-600 active:scale-95 text-white text-xl font-bold flex items-center justify-center shadow-md shadow-indigo-500/25 transition"
+              >+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /** Generates the exact formatted WhatsApp report string. */
+    function generateWAText() {
+      const tgl = formatDateShort(state.date);
+      const k1 = (state.kasir1 || 'RIFA').trim().toUpperCase();
+      const k2 = (state.kasir2 || 'IYAN').trim().toUpperCase();
+
+      const formatShiftLine = (item, shiftData, shiftTargets) => {
+        const val = Number(shiftData[item.id]) || 0;
+        if (item.hasTarget) {
+          const tgt = Number(shiftTargets[item.id]) || 0;
+          return `${item.label}/${tgt}/${val}/${calcPct(val, tgt)}%`;
+        }
+        if (item.isCurrency) {
+          return `${item.label}/${formatRupiah(val)}`;
+        }
+        return `${item.label}/${val}`;
+      };
+
+      const formatDailyLine = (item) => {
+        const total = (Number(state.shift1[item.id]) || 0) + (Number(state.shift2[item.id]) || 0);
+        if (item.hasTarget) {
+          const totalTarget = (Number(state.targets1[item.id]) || 0) + (Number(state.targets2[item.id]) || 0);
+          return `${item.label}/${totalTarget}/${total}/${calcPct(total, totalTarget)}%`;
+        }
+        if (item.isCurrency) {
+          return `${item.label}/${formatRupiah(total)}`;
+        }
+        return `${item.label}/${total}`;
+      };
+
+      const s1Lines = ITEMS.map(i => formatShiftLine(i, state.shift1, state.targets1)).join('\n');
+      const s2Lines = ITEMS.map(i => formatShiftLine(i, state.shift2, state.targets2)).join('\n');
+      const dayLines = ITEMS.map(i => formatDailyLine(i)).join('\n');
+
+      return `FOKUS PPS
+
+PER SHIFT1
+(${tgl})
+
+NAMA KASIR: *${k1}*
+PPS /TARGET/ACTL/%
+${s1Lines}
+
+PER SHIFT2
+NAMA KASIR: *${k2}*
+PPS /TARGET/ACTL/%
+${s2Lines}
+
+PER HARI
+NAMA KASIR: *${k1} & ${k2}*
+PPS /TARGET/ACTL/%
+${dayLines}`;
+    }
+
+    /** Updates the dark monospace WA preview box and date pill. */
+    function updateWAPreview() {
+      const previewEl = document.getElementById('waPreview');
+      const pillEl = document.getElementById('summaryDatePill');
+      if (previewEl) previewEl.textContent = generateWAText();
+      if (pillEl) pillEl.textContent = formatDateShort(state.date);
+    }
+
+    /** Displays a temporary toast message. */
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+      }, 2200);
+    }
+
+    /** Copies the WhatsApp text safely using execCommand (iframe-compatible). */
+    function copyWA() {
+      const text = generateWAText();
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Teks rekap berhasil disalin!');
+      } catch (err) {
+        console.error('Copy failed:', err);
+        showToast('Gagal menyalin teks');
+      }
+    }
+
+    /** Opens WhatsApp directly with pre-filled report text. */
+    function sendWA() {
+      const url = `https://wa.me/?text=${encodeURIComponent(generateWAText())}`;
+      window.open(url, '_blank');
+    }
+
+    /** Opens the Target Editor modal. */
+    function openTargetModal() {
+      const container = document.getElementById('targetInputs');
+      container.innerHTML = ITEMS.filter(i => i.hasTarget).map(item => `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-slate-900">${item.label}</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Shift 1</label>
+              <input
+                type="number"
+                inputmode="numeric"
+                id="tgt1-${item.id}"
+                value="${state.targets1[item.id] || 0}"
+                class="w-full px-3 py-2 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Shift 2</label>
+              <input
+                type="number"
+                inputmode="numeric"
+                id="tgt2-${item.id}"
+                value="${state.targets2[item.id] || 0}"
+                class="w-full px-3 py-2 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const modal = document.getElementById('targetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    /** Closes the Target Editor modal. */
+    function closeTargetModal() {
+      const modal = document.getElementById('targetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /** Saves edited Shift 1 & Shift 2 targets and refreshes UI. */
+    function saveTargets() {
+      ITEMS.filter(i => i.hasTarget).forEach(item => {
+        const v1 = parseInt(document.getElementById(`tgt1-${item.id}`).value, 10) || 0;
+        const v2 = parseInt(document.getElementById(`tgt2-${item.id}`).value, 10) || 0;
+        state.targets1[item.id] = Math.max(0, v1);
+        state.targets2[item.id] = Math.max(0, v2);
+      });
+      saveState();
+      renderShift(1);
+      renderShift(2);
+      closeTargetModal();
+      showToast('Target berhasil diperbarui!');
+    }
+
+    /** Opens the custom reset confirmation modal. */
+    function openResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    /** Closes the reset confirmation modal. */
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /** Resets all actual inputs for Shift 1 and Shift 2 back to 0. */
+    function confirmReset() {
+      ITEMS.forEach(item => {
+        state.shift1[item.id] = 0;
+        state.shift2[item.id] = 0;
+      });
+      saveState();
+      renderShift(1);
+      renderShift(2);
+      closeResetModal();
+      showToast('Semua angka direset ke 0');
+    }
+
+    // Initialize application on DOM ready
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('reportDate').value = state.date || getTodayISO();
+      document.getElementById('kasir1').value = state.kasir1 || '';
+      document.getElementById('kasir2').value = state.kasir2 || '';
+      renderShift(1);
+      renderShift(2);
+      updateWAPreview();
+    });
+  </script>
+</body>
+</html>

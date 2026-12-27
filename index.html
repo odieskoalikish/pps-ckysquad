@@ -692,7 +692,7 @@
       { id: 'NEW MEMBER', label: 'NEW MEMBER', hasTarget: false, isCurrency: false }
     ];
 
-    const STORAGE_KEY = 'fokus_pps_v4_modern';
+    const STORAGE_KEY = 'fokus_pps_v5_modern';
 
     function getTodayISO() {
       const d = new Date();
@@ -925,6 +925,16 @@
       };
 
       const lineDay = (item) => {
+        // Kalau Shift 2 belum diisi, bagian PER HARI tetap kosong (-)
+        if (!isShift2Filled) {
+          if (item.hasTarget) {
+            const tTotal = (state.targets1[item.id] || 0) + (state.targets2[item.id] || 0);
+            return `${item.label}/${tTotal}/-/-%`;
+          }
+          return `${item.label}/-`;
+        }
+
+        // Kalau Shift 2 sudah diisi, baru jumlahkan Shift 1 + Shift 2
         const total = (state.shift1[item.id] || 0) + (state.shift2[item.id] || 0);
         if (item.hasTarget) {
           const tTotal = (state.targets1[item.id] || 0) + (state.targets2[item.id] || 0);
@@ -935,21 +945,17 @@
       };
 
       const s1Lines = ITEMS.map(i => lineShift(i, state.shift1, state.targets1)).join('\n');
+      const s2Lines = ITEMS.map(i => lineShift(i, state.shift2, state.targets2)).join('\n');
+      const dayLines = ITEMS.map(i => lineDay(i)).join('\n');
 
-      let result = `FOKUS PPS
+      return `FOKUS PPS
 
 PER SHIFT1
 (${tgl})
 
 NAMA KASIR: *${k1}*
 PPS /TARGET/ACTL/%
-${s1Lines}`;
-
-      if (isShift2Filled) {
-        const s2Lines = ITEMS.map(i => lineShift(i, state.shift2, state.targets2)).join('\n');
-        const dayLines = ITEMS.map(i => lineDay(i)).join('\n');
-
-        result += `
+${s1Lines}
 
 
 PER SHIFT2
@@ -961,9 +967,6 @@ PER HARI
 NAMA KASIR: *${k1} & ${k2}*
 PPS /TARGET/ACTL/%
 ${dayLines}`;
-      }
-
-      return result;
     }
 
     function updateWAPreview() {

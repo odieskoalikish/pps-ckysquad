@@ -49,7 +49,7 @@
     .header {
       background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
       color: #fff;
-      padding: 18px 16px 16px;
+      padding: 18px 16px 14px;
       position: sticky;
       top: 0;
       z-index: 50;
@@ -60,7 +60,7 @@
 
     .header-top {
       max-width: 560px;
-      margin: 0 auto 14px;
+      margin: 0 auto 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -109,6 +109,47 @@
       font-weight: 600;
       color-scheme: dark;
       outline: none;
+    }
+
+    /* Status Sinkronisasi Cloud */
+    .sync-bar {
+      max-width: 560px;
+      margin: 0 auto 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #cbd5e1;
+      padding: 0 2px;
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .dot.ok { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .dot.saving { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+    .dot.err { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+
+    .btn-refresh {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     /* Segmented Tabs */
@@ -612,6 +653,13 @@
       </div>
       <input type="date" id="reportDate" class="date-input" onchange="saveState()" />
     </div>
+    <div class="sync-bar">
+      <span class="sync-status">
+        <span id="syncDot" class="dot"></span>
+        <span id="syncText">Menghubungkan ke cloud...</span>
+      </span>
+      <button class="btn-refresh" onclick="loadFromCloud(true)">↻ Muat Ulang</button>
+    </div>
     <nav class="tabs">
       <button class="tab-btn active" onclick="switchTab('shift1', this)">Shift 1</button>
       <button class="tab-btn" onclick="switchTab('shift2', this)">Shift 2</button>
@@ -679,6 +727,9 @@
   <div id="toast" class="toast">Tersalin!</div>
 
   <script>
+    const FIREBASE_URL = 'https://pps-ckyaquad-default-rtdb.asia-southeast1.firebasedatabase.app/fokus_pps_today.json';
+    const STORAGE_KEY = 'fokus_pps_v6_firebase';
+
     const ITEMS = [
       { id: 'PSM', label: 'PSM', hasTarget: true, isCurrency: false, defaultT1: 40, defaultT2: 40 },
       { id: 'PWP', label: 'PWP', hasTarget: true, isCurrency: false, defaultT1: 15, defaultT2: 16 },
@@ -691,8 +742,6 @@
       { id: 'TELUR', label: 'TELUR', hasTarget: false, isCurrency: false },
       { id: 'NEW MEMBER', label: 'NEW MEMBER', hasTarget: false, isCurrency: false }
     ];
-
-    const STORAGE_KEY = 'fokus_pps_v5_modern';
 
     function getTodayISO() {
       const d = new Date();
@@ -713,8 +762,8 @@
       });
       return {
         date: getTodayISO(),
-        kasir1: 'RIFA',
-        kasir2: 'IYAN',
+        kasir1: '',
+        kasir2: '',
         shift1: data1,
         shift2: data2,
         targets1,
@@ -722,26 +771,104 @@
       };
     }
 
-    let state = loadState();
+    let state = createDefaultState();
+    let saveTimer = null;
 
-    function loadState() {
-      let base = createDefaultState();
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncText');
+      dot.className = 'dot ' + mode;
+      label.textContent = text;
+    }
+
+    function mergeStateWithDefaults(incoming) {
+      const def = createDefaultState();
+      if (!incoming || typeof incoming !== 'object') return def;
+      return {
+        date: getTodayISO(),
+        kasir1: incoming.kasir1 || '',
+        kasir2: incoming.kasir2 || '',
+        shift1: Object.assign(def.shift1, incoming.shift1 || {}),
+        shift2: Object.assign(def.shift2, incoming.shift2 || {}),
+        targets1: Object.assign(def.targets1, incoming.targets1 || {}),
+        targets2: Object.assign(def.targets2, incoming.targets2 || {})
+      };
+    }
+
+    function saveLocal() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          base = Object.assign(base, JSON.parse(saved));
-        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
-      // Paksa tanggal selalu mengikuti hari ini setiap kali web dibuka
-      base.date = getTodayISO();
-      return base;
+    }
+
+    function pushToCloud() {
+      setSyncStatus('saving', 'Menyimpan ke cloud...');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          const payload = Object.assign({}, state, { date: state.date || getTodayISO(), updatedAt: Date.now() });
+          const res = await fetch(FIREBASE_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          setSyncStatus('ok', 'Tersimpan di cloud');
+        } catch (err) {
+          setSyncStatus('err', 'Gagal konek cloud (tersimpan lokal)');
+        }
+      }, 350);
+    }
+
+    async function loadFromCloud(manual = false) {
+      setSyncStatus('saving', manual ? 'Memuat ulang data...' : 'Sinkronisasi cloud...');
+      try {
+        const res = await fetch(FIREBASE_URL + '?t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const cloudData = await res.json();
+        const today = getTodayISO();
+
+        if (cloudData && cloudData.date === today) {
+          // Data hari ini masih ada di cloud -> lanjutkan
+          state = mergeStateWithDefaults(cloudData);
+          saveLocal();
+          syncUI();
+          setSyncStatus('ok', 'Sinkron (Data hari ini)');
+          if (manual) showToast('Data cloud terbaru dimuat!');
+        } else {
+          // Sudah ganti hari (lewat jam 00:00) atau belum ada data -> mulai dari 0
+          state = createDefaultState();
+          saveLocal();
+          syncUI();
+          setSyncStatus('ok', 'Siap (Hari baru / kosong)');
+          if (manual) showToast('Belum ada data hari ini');
+        }
+      } catch (err) {
+        // Fallback ke localStorage jika internet/cloud bermasalah
+        try {
+          const local = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (local && local.date === getTodayISO()) {
+            state = mergeStateWithDefaults(local);
+            syncUI();
+          }
+        } catch (e) {}
+        setSyncStatus('err', 'Offline (data lokal)');
+      }
     }
 
     function saveState() {
       state.date = document.getElementById('reportDate').value || getTodayISO();
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      saveLocal();
+      updateWAPreview();
+      pushToCloud();
+    }
+
+    function syncUI() {
+      document.getElementById('reportDate').value = state.date || getTodayISO();
+      document.getElementById('kasir1').value = state.kasir1 || '';
+      document.getElementById('kasir2').value = state.kasir2 || '';
+      renderShift(1);
+      renderShift(2);
       updateWAPreview();
     }
 
@@ -803,7 +930,6 @@
       const data = state['shift' + shiftNum];
       const targets = state['targets' + shiftNum];
 
-      // Hitung Mini Stats
       const targetItems = ITEMS.filter(i => i.hasTarget);
       let achievedCount = 0;
       let sumPct = 0;
@@ -825,7 +951,6 @@
         </div>
       `;
 
-      // Render Kartu Item
       const container = document.getElementById('items-shift' + shiftNum);
       container.innerHTML = ITEMS.map(item => {
         const val = data[item.id] || 0;
@@ -911,7 +1036,6 @@
       const k1 = (state.kasir1 || 'SHIFT 1').trim().toUpperCase();
       const k2 = (state.kasir2 || 'SHIFT 2').trim().toUpperCase();
 
-      // Cek apakah Shift 2 sudah ada angka yang diisi (> 0)
       const isShift2Filled = ITEMS.some(item => (state.shift2[item.id] || 0) > 0);
 
       const lineShift = (item, shiftData, shiftTargets) => {
@@ -925,7 +1049,6 @@
       };
 
       const lineDay = (item) => {
-        // Kalau Shift 2 belum diisi, bagian PER HARI tetap kosong (-)
         if (!isShift2Filled) {
           if (item.hasTarget) {
             const tTotal = (state.targets1[item.id] || 0) + (state.targets2[item.id] || 0);
@@ -934,7 +1057,6 @@
           return `${item.label}/-`;
         }
 
-        // Kalau Shift 2 sudah diisi, baru jumlahkan Shift 1 + Shift 2
         const total = (state.shift1[item.id] || 0) + (state.shift2[item.id] || 0);
         if (item.hasTarget) {
           const tTotal = (state.targets1[item.id] || 0) + (state.targets2[item.id] || 0);
@@ -1000,7 +1122,7 @@ ${dayLines}`;
     }
 
     function resetAll() {
-      if (!confirm('Reset semua angka Shift 1 dan Shift 2 ke 0?')) return;
+      if (!confirm('Reset semua angka Shift 1 dan Shift 2 ke 0 (termasuk di cloud)?')) return;
       ITEMS.forEach(item => {
         state.shift1[item.id] = 0;
         state.shift2[item.id] = 0;
@@ -1041,12 +1163,9 @@ ${dayLines}`;
       showToast('Target berhasil diperbarui');
     }
 
-    document.getElementById('reportDate').value = state.date;
-    document.getElementById('kasir1').value = state.kasir1 || '';
-    document.getElementById('kasir2').value = state.kasir2 || '';
-    renderShift(1);
-    renderShift(2);
-    updateWAPreview();
+    // Init
+    syncUI();
+    loadFromCloud(false);
   </script>
 </body>
 </html>
